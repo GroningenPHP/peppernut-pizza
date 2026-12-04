@@ -104,7 +104,7 @@ export class UI {
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => {
       t.classList.add('hidden');
-    }, 1700);
+    }, 2600);
   }
 
   banner(text, ms = 1800) {
@@ -178,13 +178,14 @@ export class UI {
     }
   }
 
-  quip(performer, text, name) {
-    const key = 'q_' + performer;
+  quip(performer, name, text) {
+    const key = 'q_' + name.toLowerCase();
     let entry = this.bubbles.get(key);
     if (!entry) {
       const el = document.createElement('div');
       el.className = 'bubble performer';
-      el.innerHTML = `<div class="name-tag">${name}</div><div class="quip"></div>`;
+      el.innerHTML = `<div class="name-tag"></div><div class="quip"></div>`;
+      el.querySelector('.name-tag').textContent = name;
       this.el.bubbleLayer.appendChild(el);
       entry = {
         el,

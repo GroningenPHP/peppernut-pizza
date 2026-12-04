@@ -67,7 +67,12 @@ export class Game {
     this.bubbleByCustomer = new Map();
     this.bestStreak = 0;
 
-    this.highScore = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0);
+    this.highScore = 0;
+    try {
+      this.highScore = Number(localStorage.getItem(HIGH_SCORE_KEY) || 0) || 0;
+    } catch (e) {
+      // storage unavailable (private mode / blocked); high score just won't persist
+    }
     this._v = new THREE.Vector3();
   }
 
@@ -121,9 +126,11 @@ export class Game {
   }
 
   setupWave() {
-    this.waveCount = 4 + this.wave;
-    this.spawnInterval = Math.max(1.4, 3.6 - 0.3 * (this.wave - 1));
-    this.patienceMax = Math.max(14, 28 - 1.8 * (this.wave - 1));
+    // One pizza takes roughly 15s from order to plate, so patience and
+    // spawn pacing are tuned around that throughput.
+    this.waveCount = 3 + this.wave;
+    this.spawnInterval = Math.max(5, 11 - 0.8 * (this.wave - 1));
+    this.patienceMax = Math.max(38, 75 - 4 * (this.wave - 1));
     this.spawnedThisWave = 0;
     this.resolvedThisWave = 0;
     this.spawnTimer = 1.0;
@@ -176,6 +183,10 @@ export class Game {
   }
 
   onImpatient(customer) {
+    if (this.state !== 'playing') {
+      this.resolveCustomer(customer, 'angry');
+      return;
+    }
     this.lives = Math.max(0, this.lives - 1);
     this.streak = 0;
     this.score = Math.max(0, this.score - 25);
@@ -217,7 +228,7 @@ export class Game {
       this.ui.toast('The pizza is baking!');
       return;
     }
-    if (pizza.state === 'ready') {
+    if (pizza.state === 'ready' || pizza.state === 'serving') {
       this.ui.toast('Serve the pizza first!');
       return;
     }
@@ -273,7 +284,7 @@ export class Game {
       this.ui.toast('It\u2019s baking\u2026');
       return;
     }
-    if (pizza.state === 'ready') {
+    if (pizza.state === 'ready' || pizza.state === 'serving') {
       this.ui.toast('Pizza is ready \u2014 click the customer!');
       return;
     }
@@ -331,6 +342,10 @@ export class Game {
       this.ui.toast('It\u2019s baking \u2014 hands off!');
       return;
     }
+    if (pizza.state === 'serving') {
+      this.ui.toast('Santa is already delivering it!');
+      return;
+    }
     if (this.bunny.busy || this.pendingSteps.length) {
       this.ui.toast('The Bunny is busy!');
       return;
@@ -356,6 +371,10 @@ export class Game {
     }
     if (this.pizza.state === 'baking') {
       this.ui.toast('Pizza is baking \u2014 one moment!');
+      return;
+    }
+    if (this.pizza.state === 'serving') {
+      this.ui.toast('Santa is on the way \u2014 one moment!');
       return;
     }
 
@@ -411,14 +430,15 @@ export class Game {
     const gain = Math.round((100 + 100 * ratio) * mult);
     const slot = customer.slot;
     customer.claim();
+    pizza.state = 'serving';
 
     this.santa.clearQueue();
     this.santa.carrying = false;
 
     this.santa.moveTo(this.spots.peel.stand.x, this.spots.peel.stand.z, () => {
-      if (this.pizza.state !== 'ready') return;
+      if (this.pizza.state !== 'serving') return;
       this.santa.act('fetch', () => {
-        if (this.pizza.state !== 'ready') {
+        if (this.pizza.state !== 'serving') {
           this.santa.carrying = false;
           return;
         }
@@ -484,7 +504,11 @@ export class Game {
     this.gameOverShown = true;
     if (this.score > this.highScore) {
       this.highScore = Math.round(this.score);
-      localStorage.setItem(HIGH_SCORE_KEY, String(this.highScore));
+      try {
+        localStorage.setItem(HIGH_SCORE_KEY, String(this.highScore));
+      } catch (e) {
+        // ignore
+      }
     }
     const stats =
       'Waves survived: <b>' +

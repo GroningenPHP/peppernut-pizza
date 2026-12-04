@@ -188,7 +188,7 @@ export class Pizza {
   }
 
   update(dt, time) {
-    const hot = this.state === 'baking' || this.state === 'ready';
+    const hot = this.state === 'baking' || this.state === 'ready' || this.state === 'serving';
     for (const puff of this.steam) {
       if (!hot) {
         puff.visible = false;
