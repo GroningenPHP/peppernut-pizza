@@ -1,0 +1,10 @@
+{
+  "name": "peppernut-pizza",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A 3D restaurant game: Santa serves, the Easter Bunny cooks, animals eat peppernut pizza.",
+  "scripts": {
+    "start": "python3 -m http.server 8080"
+  }
+}
